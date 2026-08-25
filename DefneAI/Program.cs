@@ -37,6 +37,15 @@ if (!Console.IsOutputRedirected)
     Console.Clear();
 }
 
+AnsiConsole.WriteLine();
+AnsiConsole.Write(
+    new FigletText("DEFNE AI")
+    {
+        Color = Color.DeepSkyBlue1,
+        Justification = Justify.Center,
+    });
+AnsiConsole.WriteLine();
+
 using ConsoleChatUi consoleUi = new();
 
 /*
