@@ -1,17 +1,18 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using DefneAI.Application.Helpers;
+using DefneAI.Application.InitializerService;
 using DefneAI.Application.Repository;
 using DefneAI.Domain.Enums;
 using DefneAI.Domain.Models;
-using Microsoft.SemanticKernel;
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.SemanticKernel.Agents;
 
 namespace DefneAI.Application.PromptAnalysis;
 
 public sealed class PromptAnalysisService(
-    ChatCompletionAgent cliBrain,
+    IModelInitializerService modelInitializerService,
     IPromptRepository promptRepository) : IPromptAnalysisService
 {
     private static readonly JsonSerializerOptions AnalysisJsonOptions = new()
@@ -52,22 +53,57 @@ public sealed class PromptAnalysisService(
             {{prompt.Content}}
             """;
 
-        ChatHistoryAgentThread analysisThread =
-            ChatHistoryThreadFactory.CreateCopy(chatHistoryThread);
-        StringBuilder responseBuilder = new();
+        List<ChatMessage> messages = chatHistoryThread.ChatHistory
+            .Select(message => new ChatMessage(
+                new ChatRole(message.Role.Label),
+                message.Content))
+            .ToList();
+        messages.Add(new ChatMessage(ChatRole.User, analysisPrompt));
 
-        await foreach (AgentResponseItem<ChatMessageContent> response in
-            cliBrain.InvokeAsync(
-                analysisPrompt,
-                thread: analysisThread,
-                cancellationToken: cancellationToken))
+        IList<HarnessAgent> agents =
+            await modelInitializerService.GetPromptAnalysisAgentsAsync();
+        if (agents.Count == 0)
         {
-            responseBuilder.Append(response.Message.Content);
+            throw new InvalidOperationException(
+                "Prompt analysis requires at least one active AI model.");
         }
 
-        ApplyModelResponse(
-            prompt,
-            responseBuilder.ToString());
+        List<Exception> failures = new(agents.Count);
+        AITaskType? intent = null;
+
+        foreach (HarnessAgent agent in agents)
+        {
+            StringBuilder responseBuilder = new();
+
+            try
+            {
+                await foreach (AgentResponseUpdate response in agent.RunStreamingAsync(
+                    messages,
+                    session: null,
+                    cancellationToken: cancellationToken))
+                {
+                    responseBuilder.Append(response.Text);
+                }
+
+                intent = ParseModelResponse(responseBuilder.ToString());
+                break;
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                failures.Add(new InvalidOperationException(
+                    $"{agent.Id ?? agent.Name ?? "Unknown"} could not analyze the prompt.",
+                    exception));
+            }
+        }
+
+        if (intent is null)
+        {
+            throw new AggregateException(
+                "None of the active AI models could analyze the prompt.",
+                failures);
+        }
+
+        prompt.ApplyAnalysis(intent.Value);
 
         if (persistChanges)
         {
@@ -75,9 +111,7 @@ public sealed class PromptAnalysisService(
         }
     }
 
-    private static void ApplyModelResponse(
-        Prompt prompt,
-        string modelResponse)
+    private static AITaskType ParseModelResponse(string modelResponse)
     {
         if (string.IsNullOrWhiteSpace(modelResponse))
         {
@@ -93,14 +127,13 @@ public sealed class PromptAnalysisService(
                 $"Prompt analysis model returned invalid JSON: '{modelResponse.Trim()}'.");
         }
 
-        AITaskType intent;
         try
         {
             using JsonDocument document = JsonDocument.Parse(
                 modelResponse[jsonStart..(jsonEnd + 1)]);
             JsonElement root = document.RootElement;
 
-            intent = root.GetProperty("intent")
+            return root.GetProperty("intent")
                 .Deserialize<AITaskType>(AnalysisJsonOptions);
         }
         catch (Exception exception) when (
@@ -112,7 +145,5 @@ public sealed class PromptAnalysisService(
                 $"Prompt analysis model returned invalid analysis JSON: '{modelResponse.Trim()}'.",
                 exception);
         }
-
-        prompt.ApplyAnalysis(intent);
     }
 }

@@ -26,6 +26,12 @@ public sealed class ModelInitializerService(
         }
     }
 
+    public async Task<IList<HarnessAgent>> GetPromptAnalysisAgentsAsync()
+    {
+        AIModelProvider[] models = await GetActiveModelsAsync();
+        return CreateHarnessAgents(models, allowWebSearch: false);
+    }
+
     public async Task<IList<HarnessAgent>> GetHarnessAgentsAsync(
         AITaskType taskType)
     {
@@ -33,12 +39,19 @@ public sealed class ModelInitializerService(
         AIModelProvider[] matchingModels = models
             .Where(model => model.ModelPurpose == taskType)
             .ToArray();
+        return CreateHarnessAgents(matchingModels, allowWebSearch: true);
+    }
+
+    private IList<HarnessAgent> CreateHarnessAgents(
+        IReadOnlyCollection<AIModelProvider> models,
+        bool allowWebSearch)
+    {
         IReadOnlyDictionary<string, IChatClient> chatClients =
             chatClientFactory.GetCachedChatClients() ??
             chatClientFactory.CreateChatClients(models);
-        List<HarnessAgent> modelAgents = new(matchingModels.Length);
+        List<HarnessAgent> modelAgents = new(models.Count);
 
-        foreach (AIModelProvider model in matchingModels)
+        foreach (AIModelProvider model in models)
         {
             if (!chatClients.TryGetValue(model.ServiceId, out IChatClient? chatClient))
             {
@@ -47,6 +60,7 @@ public sealed class ModelInitializerService(
             }
 
             bool enableWebSearch =
+                allowWebSearch &&
                 model.ProviderType == AIProviderType.Gemini &&
                 model.ModelPurpose == AITaskType.WebSearch;
             HarnessAgent modelAgent = new(
