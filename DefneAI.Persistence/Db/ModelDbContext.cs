@@ -20,6 +20,7 @@ namespace DefneAI.Persistence.Db
         public DbSet<Chat> Chats { get; set; }
         public DbSet<Prompt> Prompts { get; set; }
         public DbSet<AIResponse> AIResponses { get; set; }
+        public DbSet<PersonalInformation> PersonalInformations { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -59,6 +60,14 @@ namespace DefneAI.Persistence.Db
                     .WithMany(prompt => prompt.Responses)
                     .HasForeignKey(response => response.PromptId)
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+
+            modelBuilder.Entity<PersonalInformation>(entity =>
+            {
+                entity.HasKey(information => information.Id);
+                entity.Property(information => information.Title).IsRequired();
+                entity.Property(information => information.FirstInformation).IsRequired();
+                entity.Property(information => information.SecondInformation).IsRequired(false);
             });
         }
     }
