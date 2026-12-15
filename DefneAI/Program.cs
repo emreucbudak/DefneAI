@@ -10,7 +10,6 @@ using DefneAI.Application.Repository;
 using DefneAI.Application.Router;
 using DefneAI.Application.PromptStates;
 using DefneAI.Application.Validators;
-using DefneAI.ConsoleUI;
 using DefneAI.ConsoleUI.PromptStates;
 using DefneAI.Infrastructure.ChatSession;
 using DefneAI.Infrastructure.ExecutionService;
@@ -42,8 +41,6 @@ AnsiConsole.Write(
         Justification = Justify.Center,
     });
 AnsiConsole.WriteLine();
-
-using ConsoleChatUi consoleUi = new();
 
 /*
 DefneAI is an AI assistant designed to help developers with various tasks. It can automate application management, provide code suggestions, and assist in debugging. The assistant leverages the power of AI to enhance productivity and streamline development workflows.
@@ -101,7 +98,18 @@ else
 
 while (true)
 {
-    string userInput = consoleUi.ReadPrompt();
+    AnsiConsole.Write(new Rule());
+    AnsiConsole.WriteLine();
+    AnsiConsole.Write(new Rule());
+    AnsiConsole.Cursor.MoveUp(2);
+
+    string? userInput = Console.ReadLine();
+    AnsiConsole.Cursor.MoveUp(3);
+
+    if (userInput is null)
+    {
+        break;
+    }
 
     if (string.IsNullOrWhiteSpace(userInput))
     {
