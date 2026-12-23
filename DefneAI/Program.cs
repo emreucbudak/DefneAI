@@ -41,6 +41,11 @@ AnsiConsole.Write(
         Justification = Justify.Center,
     });
 AnsiConsole.WriteLine();
+AnsiConsole.Write(new Markup("[bold]DefneAI'a hoş geldiniz![/]").Centered());
+AnsiConsole.Write(new Markup("[grey]DefneAI, kod yazmanıza ve hataları çözmenize yardımcı olan bir yapay zekâ asistanıdır.[/]").Centered());
+AnsiConsole.Write(new Markup("[dim]Tüm komutları ve açıklamalarını görmek için /komutlar yazabilirsiniz.[/]").Centered());
+AnsiConsole.WriteLine();
+AnsiConsole.WriteLine();
 
 /*
 DefneAI is an AI assistant designed to help developers with various tasks. It can automate application management, provide code suggestions, and assist in debugging. The assistant leverages the power of AI to enhance productivity and streamline development workflows.
