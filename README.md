@@ -134,7 +134,7 @@ saklanabilir ve daha sonra tekrar yüklenebilir.
 
 Spectre.Console tabanlı terminal arayüzü:
 
-- Sabit prompt alanı
+- Çizgilerle ayrılmış prompt alanı
 - UTF-8 desteği
 - Renkli durum mesajları
 - Dinamik terminal boyutlandırma
