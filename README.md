@@ -12,7 +12,7 @@ Kullanıcı, çalışma şekline göre DefneAI’yi **Otonom Mod** veya **Kontro
 
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-Latest-239120?style=for-the-badge&logo=csharp&logoColor=white)
-![Semantic Kernel](https://img.shields.io/badge/Semantic%20Kernel-1.80-5E5E5E?style=for-the-badge)
+![Microsoft Agents AI Harness](https://img.shields.io/badge/Microsoft%20Agents%20AI%20Harness-1.18-5E5E5E?style=for-the-badge)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-EF%20Core-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 
 </div>
@@ -92,7 +92,7 @@ Harness katmanı aşağıdaki bileşenleri tek bir çalışma akışında birle�
 
 ### 🔌 Çoklu model sağlayıcısı
 
-DefneAI, OpenAI uyumlu API sunan yerel ve bulut tabanlı sağlayıcılarla çalışabilir:
+DefneAI, OpenAI uyumlu API sunan yerel ve bulut tabanlı sağlayıcılarla ve kendi istemcisi üzerinden Gemini ile çalışabilir:
 
 | Sağlayıcı | Varsayılan endpoint |
 |---|---|
@@ -102,7 +102,7 @@ DefneAI, OpenAI uyumlu API sunan yerel ve bulut tabanlı sağlayıcılarla çal�
 | OpenRouter | `https://openrouter.ai/api/v1` |
 | Groq | `https://api.groq.com/openai/v1` |
 | DeepSeek | `https://api.deepseek.com/v1` |
-| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| Gemini | `https://generativelanguage.googleapis.com` |
 
 ### 🛠️ Genişletilebilir araç altyapısı
 
@@ -137,7 +137,6 @@ Spectre.Console tabanlı terminal arayüzü:
 - Çizgilerle ayrılmış prompt alanı
 - UTF-8 desteği
 - Renkli durum mesajları
-- Dinamik terminal boyutlandırma
 - Sohbet geçmişi yönetimi
 - Execution durumu takibi
 
@@ -274,14 +273,15 @@ dotnet run --project DefneAI/DefneAI.csproj
 |---|---|
 | .NET 10 | Uygulama çalışma zamanı |
 | C# | Ana programlama dili |
-| Microsoft Semantic Kernel | Harness ve model orkestrasyonu |
+| Microsoft Agents AI Harness | Harness ve model orkestrasyonu |
+| Microsoft Semantic Kernel | Sohbet geçmişi yönetimi |
 | Entity Framework Core | Veri erişimi |
 | PostgreSQL / Npgsql | Kalıcı veri depolama |
 | Spectre.Console | Terminal arayüzü |
 | FluentValidation | Yapılandırma doğrulama |
 | YoutubeExplode | YouTube entegrasyonu |
 | AngleSharp | Web içeriği işleme |
-| MemoryCache | Dinamik kernel önbellekleme |
+| MemoryCache | Model istemcilerini önbellekleme |
 
 ---
 
