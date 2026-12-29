@@ -10,7 +10,7 @@ public sealed class ModelTools(IServiceScopeFactory scopeFactory)
     [Description("Kayıtlı AI modellerini API anahtarlarını göstermeden listeler")]
     public Task<string> ListModels()
     {
-        return DispatchCommandAsync("/modellistele");
+        return DispatchCommandAsync("modellistele", string.Empty);
     }
 
     [Description("Model adı, sağlayıcı, API key, amaç, açıklama, temperature ve priority ile yeni bir AI modeli kaydeder")]
@@ -42,13 +42,14 @@ public sealed class ModelTools(IServiceScopeFactory scopeFactory)
         string argumentValue)
     {
         return DispatchCommandAsync(
-            $"/modelguncelle {modelName} {argumentName} {argumentValue}");
+            "modelguncelle",
+            $"{modelName} {argumentName} {argumentValue}");
     }
 
     [Description("Model adına göre kayıtlı AI modelini siler")]
     public Task<string> RemoveModel(string modelName)
     {
-        return DispatchCommandAsync($"/modelsil {modelName}");
+        return DispatchCommandAsync("modelsil", modelName);
     }
 
     private async Task<string> DispatchAddModelAsync(
@@ -56,8 +57,8 @@ public sealed class ModelTools(IServiceScopeFactory scopeFactory)
         CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = scopeFactory.CreateScope();
-        ICommandDispatcher commandDispatcher =
-            scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        IModelCommandDispatcher commandDispatcher =
+            scope.ServiceProvider.GetRequiredService<IModelCommandDispatcher>();
 
         return await commandDispatcher.AddModelAsync(
             model,
@@ -66,14 +67,16 @@ public sealed class ModelTools(IServiceScopeFactory scopeFactory)
 
     private async Task<string> DispatchCommandAsync(
         string command,
+        string parameter,
         CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = scopeFactory.CreateScope();
-        ICommandDispatcher commandDispatcher =
-            scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        IModelCommandDispatcher commandDispatcher =
+            scope.ServiceProvider.GetRequiredService<IModelCommandDispatcher>();
 
-        return await commandDispatcher.ExecuteAsync(
+        return await commandDispatcher.DispatchAsync(
             command,
+            parameter,
             cancellationToken);
     }
 }

@@ -1,5 +1,4 @@
 using System.Text;
-using DefneAI.Application.Commands;
 using DefneAI.Application.Execution;
 using DefneAI.Application.InitializerService;
 using DefneAI.Application.Repository;
@@ -15,7 +14,6 @@ using Spectre.Console;
 namespace DefneAI.Infrastructure.ExecutionService;
 
 public sealed class ExecutionService(
-    ICommandDispatcher commandDispatcher,
     IModelInitializerService modelInitializerService,
     IAIResponseRepository aiResponseRepository) : IExecutionService
 {
@@ -67,12 +65,6 @@ public sealed class ExecutionService(
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (commandDispatcher.IsCommand(prompt.Content))
-        {
-            return await commandDispatcher.ExecuteAsync(
-                prompt.Content,
-                cancellationToken);
-        }
 
         string applicationPrompt = $"""
             The user approved the proposed solution by entering "y".
