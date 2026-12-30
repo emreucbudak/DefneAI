@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using DefneAI.Application.Commands;
 using DefneAI.Application.DTOs;
 using DefneAI.Application.Execution;
 using DefneAI.Application.PromptAnalysis;
@@ -10,8 +11,10 @@ using DefneAI.Application.Repository;
 using DefneAI.Application.Router;
 using DefneAI.Application.PromptStates;
 using DefneAI.Application.Validators;
+using DefneAI.Commands;
 using DefneAI.ConsoleUI.PromptStates;
 using DefneAI.Infrastructure.ChatSession;
+using DefneAI.Infrastructure.Commands;
 using DefneAI.Infrastructure.ExecutionService;
 using DefneAI.Infrastructure.InitializerService;
 using DefneAI.Infrastructure.ChatClientFactory;
@@ -52,8 +55,10 @@ DefneAI is an AI assistant designed to help developers with various tasks. It ca
 */
 ServiceCollection services = new();
 services.AddMemoryCache();
-services.AddScoped<DefneAI.Application.Commands.ICommandDispatcher,
-    DefneAI.Infrastructure.Commands.CommandDispatcher>();
+services.AddSingleton<IConsoleCommandDispatcher, ConsoleCommandDispatcher>();
+services.AddScoped<IModelCommandDispatcher, ModelCommandDispatcher>();
+services.AddScoped<IChatCommandDispatcher, ChatCommandDispatcher>();
+services.AddScoped<ICommandRouter, CommandRouter>();
 services.AddSingleton<ApplicationTools>();
 services.AddSingleton<CommandTools>();
 services.AddSingleton<FileTools>();
@@ -88,7 +93,7 @@ using ServiceProvider serviceProvider = services.BuildServiceProvider();
 using IServiceScope scope = serviceProvider.CreateScope();
 
 IModelInitializerService modelInitializer = scope.ServiceProvider.GetRequiredService<IModelInitializerService>();
-DefneAgentRouter defne = scope.ServiceProvider.GetRequiredService<DefneAgentRouter>();
+ICommandRouter router = scope.ServiceProvider.GetRequiredService<ICommandRouter>();
 
 if (isDatabaseConfigured)
 {
@@ -121,7 +126,7 @@ while (true)
         continue;
     }
 
-    string response = await defne.GetPromptResult(userInput);
+    string response = await router.RouteAsync(userInput);
     AnsiConsole.Markup("[bold green]Defne:[/] ");
     AnsiConsole.WriteLine(response);
     AnsiConsole.WriteLine();

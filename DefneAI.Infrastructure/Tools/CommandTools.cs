@@ -7,10 +7,15 @@ namespace DefneAI.Infrastructure.Tools;
 
 public sealed class CommandTools(IServiceScopeFactory scopeFactory)
 {
-    [Description("DefneAI komutunu CommandDispatcher üzerinden çalıştırır")]
+    [Description("DefneAI komutunu CommandRouter üzerinden çalıştırır")]
     public Task<string> ExecuteCommand(string command)
     {
-        return DispatchCommandAsync(command);
+        if (string.IsNullOrWhiteSpace(command) || !command.TrimStart().StartsWith('/'))
+        {
+            return Task.FromResult("Geçersiz komut. Komutlar / ile başlamalıdır.");
+        }
+
+        return RouteCommandAsync(command);
     }
 
     [Description("Bu Fonksiyon istenen komudu PowerShell'de çalıştırır")]
@@ -35,15 +40,15 @@ public sealed class CommandTools(IServiceScopeFactory scopeFactory)
         }
     }
 
-    private async Task<string> DispatchCommandAsync(
+    private async Task<string> RouteCommandAsync(
         string command,
         CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = scopeFactory.CreateScope();
-        ICommandDispatcher commandDispatcher =
-            scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        ICommandRouter commandRouter =
+            scope.ServiceProvider.GetRequiredService<ICommandRouter>();
 
-        return await commandDispatcher.ExecuteAsync(
+        return await commandRouter.RouteAsync(
             command,
             cancellationToken);
     }

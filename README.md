@@ -148,7 +148,10 @@ sunar.
 
 ```mermaid
 flowchart TD
-    A[Kullanıcı isteği] --> B[İstek analizi]
+    A[Kullanıcı girdisi] --> R{"/ ile mi başlıyor?"}
+    R -->|Evet| X["Komut dispatcher'ları"]
+    X --> Y[Komut sonucu]
+    R -->|Hayır| B[İstek analizi]
     B --> C[DefneAI Harness]
     C --> D[Model, bağlam ve araç seçimi]
     D --> E{Çalışma modu}
@@ -164,6 +167,16 @@ flowchart TD
     J --> K[(Sohbet geçmişi)]
     J --> L[İşlem sonucu]
 ```
+
+### Komut yönlendirme
+
+`/` ile başlayan girdiler AI modeline gönderilmez. `CommandRouter`, komutu bir sözlükten bulur ve ilgili dispatcher’a yönlendirir. Diğer girdiler istek analizine gider.
+
+| Dispatcher | Komutlar |
+|---|---|
+| `ConsoleCommandDispatcher` | `/komutlar`, `/nasilkullanilir`, `/neyapar` |
+| `ModelCommandDispatcher` | `/modelekle`, `/modellistele`, `/modelguncelle`, `/modelsil` |
+| `ChatCommandDispatcher` | `/yenichat`, `/sohbetler`, `/chatsec`, `/chatsil` |
 
 ### Kontrollü Mod akışı
 
@@ -256,14 +269,50 @@ dotnet run --project DefneAI/DefneAI.csproj
 | Komut | Açıklama |
 |---|---|
 | `/komutlar` | Kullanılabilir komutları listeler |
+| `/nasilkullanilir` | Komutların kullanımını örneklerle açıklar |
+| `/neyapar` | DefneAI’nin ne işe yaradığını açıklar |
 | `/yenichat` | Yeni sohbet oluşturur |
 | `/sohbetler` | Kayıtlı sohbetleri listeler |
 | `/chatsec {chatId}` | Belirtilen sohbete geçer |
 | `/chatsil [chatId]` | Belirtilen veya aktif sohbeti siler |
-| `/modelekle ...` | Yeni model yapılandırması ekler |
+| `/modelekle {parametreler}` | Yeni model yapılandırması ekler |
 | `/modellistele` | Kayıtlı modelleri listeler |
-| `/modelguncelle ...` | Model yapılandırmasını günceller |
-| `/modelsil {modelAdı}` | Modeli devre dışı bırakır |
+| `/modelguncelle {modelAdı/serviceId} {alan} {değer}` | Model yapılandırmasını günceller |
+| `/modelsil {modelAdı/serviceId}` | Modeli devre dışı bırakır |
+
+### Model ekleme
+
+```text
+/modelekle {modelAdı} {sağlayıcı} {apiKey} {amaç} {temperature} {priority} {açıklama}
+```
+
+| Parametre | Açıklama |
+|---|---|
+| `modelAdı` | Sağlayıcıdaki model kimliği; boşluk içeremez |
+| `sağlayıcı` | `ollama`, `lmstudio`, `openai`, `openrouter`, `groq`, `deepseek` veya `gemini` |
+| `apiKey` | Zorunludur; Ollama ve LM Studio için herhangi bir değer yazılabilir |
+| `amaç` | `coding`, `office`, `websearch` veya `chat` |
+| `temperature` | 0 ile 2 arasında, noktayla yazılır |
+| `priority` | 0 veya daha büyük tam sayı; küçük olan önce denenir |
+| `açıklama` | Zorunludur; boşluk içerebilir |
+
+Örnek:
+
+```text
+/modelekle llama3.2 ollama local chat 0.7 1 Yerel sohbet modeli
+```
+
+Çözümü yalnızca isteğin amacına uyan modeller üretir. Farklı istek türleri için ayrı model kaydı ekleyin.
+
+### Model güncelleme
+
+```text
+/modelguncelle llama3.2 temperature 0.3
+```
+
+Güncellenebilen alanlar: `modelId`, `modelName`, `modelDescription`, `modelSystemPrompt`, `modelInstructions`, `temperature`, `apiKey`, `endpoint`, `serviceId`, `priorityNumber`, `isRemoved`.
+
+> Model komutları PostgreSQL bağlantısı gerektirir. API anahtarları veritabanında düz metin olarak saklanır.
 
 ---
 
@@ -280,7 +329,7 @@ dotnet run --project DefneAI/DefneAI.csproj
 | Spectre.Console | Terminal arayüzü |
 | FluentValidation | Yapılandırma doğrulama |
 | YoutubeExplode | YouTube entegrasyonu |
-| AngleSharp | Web içeriği işleme |
+| AngleSharp | YoutubeExplode bağımlılığı (güvenli sürüme sabitlendi) |
 | MemoryCache | Model istemcilerini önbellekleme |
 
 ---
