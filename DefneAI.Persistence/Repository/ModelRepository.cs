@@ -30,8 +30,9 @@ public sealed class ModelRepository(
     {
         AIModelProvider? model = await Providers.FirstOrDefaultAsync(
             provider =>
-                provider.ServiceId == modelName ||
-                provider.ModelName == modelName);
+                !provider.IsRemoved &&
+                (provider.ServiceId == modelName ||
+                 provider.ModelName == modelName));
         if (model is null)
         {
             return "Silinmek istenen model bulunamadı";
