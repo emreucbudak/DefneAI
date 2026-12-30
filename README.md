@@ -329,7 +329,7 @@ Güncellenebilen alanlar: `modelId`, `modelName`, `modelDescription`, `modelSyst
 | Spectre.Console | Terminal arayüzü |
 | FluentValidation | Yapılandırma doğrulama |
 | YoutubeExplode | YouTube entegrasyonu |
-| AngleSharp | Web içeriği işleme |
+| AngleSharp | YoutubeExplode bağımlılığı (güvenli sürüme sabitlendi) |
 | MemoryCache | Model istemcilerini önbellekleme |
 
 ---
