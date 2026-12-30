@@ -30,8 +30,9 @@ public sealed class ModelRepository(
     {
         AIModelProvider? model = await Providers.FirstOrDefaultAsync(
             provider =>
-                provider.ServiceId == modelName ||
-                provider.ModelName == modelName);
+                !provider.IsRemoved &&
+                (provider.ServiceId == modelName ||
+                 provider.ModelName == modelName));
         if (model is null)
         {
             return "Silinmek istenen model bulunamadı";
@@ -48,21 +49,25 @@ public sealed class ModelRepository(
         string argumentName,
         string argumentValue)
     {
+        string normalizedArgumentName = argumentName
+            .Replace("_", string.Empty, StringComparison.Ordinal)
+            .Replace("-", string.Empty, StringComparison.Ordinal)
+            .ToLowerInvariant();
+        bool canUpdateRemoved = normalizedArgumentName == "isremoved";
+
         AIModelProvider? model = await Providers.FirstOrDefaultAsync(
             provider =>
-                provider.ServiceId == modelName ||
-                provider.ModelName == modelName ||
-                provider.ModelId == modelName);
+                (!provider.IsRemoved &&
+                 (provider.ServiceId == modelName ||
+                  provider.ModelName == modelName ||
+                  provider.ModelId == modelName)) ||
+                (canUpdateRemoved && provider.ServiceId == modelName));
 
         if (model is null)
         {
             return "Güncellenmek istenen model bulunamadı";
         }
 
-        string normalizedArgumentName = argumentName
-            .Replace("_", string.Empty, StringComparison.Ordinal)
-            .Replace("-", string.Empty, StringComparison.Ordinal)
-            .ToLowerInvariant();
         string value = argumentValue.Trim();
 
         switch (normalizedArgumentName)

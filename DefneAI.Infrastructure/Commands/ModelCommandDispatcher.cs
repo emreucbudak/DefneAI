@@ -106,6 +106,7 @@ public sealed class ModelCommandDispatcher(
     private async Task<string> ListModels()
     {
         AIModelProvider[] models = (await repository.GetAllModelProviders())
+            .Where(model => !model.IsRemoved)
             .OrderBy(model => model.PriorityNumber)
             .ThenBy(model => model.Id)
             .ToArray();
@@ -117,7 +118,7 @@ public sealed class ModelCommandDispatcher(
 
         return string.Join(Environment.NewLine, models.Select(model =>
             $"{model.Id} | {model.ModelName} | {model.ModelId} | {model.ServiceId} | " +
-            $"Öncelik: {model.PriorityNumber} | Silindi: {model.IsRemoved}"));
+            $"Öncelik: {model.PriorityNumber}"));
     }
 
     private async Task<string> UpdateModel(string arguments)
