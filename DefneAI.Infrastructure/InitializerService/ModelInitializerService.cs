@@ -3,6 +3,7 @@ using DefneAI.Application.InitializerService;
 using DefneAI.Application.Repository;
 using DefneAI.Domain.Enums;
 using DefneAI.Domain.Models;
+using DefneAI.Infrastructure.Tools;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 
@@ -10,7 +11,12 @@ namespace DefneAI.Infrastructure.InitializerService;
 
 public sealed class ModelInitializerService(
     IModelRepository repo,
-    IChatClientFactory chatClientFactory) : IModelInitializerService
+    IChatClientFactory chatClientFactory,
+    ApplicationTools applicationTools,
+    CommandTools commandTools,
+    FileTools fileTools,
+    ModelTools modelTools,
+    WebTools webTools) : IModelInitializerService
 {
     public async Task<string> InitializeModelAsync()
     {
@@ -76,7 +82,8 @@ public sealed class ModelInitializerService(
                     ChatOptions = new ChatOptions
                     {
                         Instructions = model.ModelInstructions,
-                        Temperature = (float)model.Temperature
+                        Temperature = (float)model.Temperature,
+                        Tools = CreateTools()
                     },
                     DisableWebSearch = !enableWebSearch
                 });
@@ -85,6 +92,30 @@ public sealed class ModelInitializerService(
         }
 
         return modelAgents;
+    }
+
+    private IList<AITool> CreateTools()
+    {
+        // ModelTools.AddModel bağlanmaz; API anahtarı modele gönderilmemelidir.
+        return
+        [
+            AIFunctionFactory.Create(applicationTools.OpenApplication),
+            AIFunctionFactory.Create(applicationTools.CloseApplication),
+            AIFunctionFactory.Create(applicationTools.CheckApplicationStatus),
+            AIFunctionFactory.Create(commandTools.ExecuteCommand),
+            AIFunctionFactory.Create(commandTools.ExecutePowerShellCommand),
+            AIFunctionFactory.Create(fileTools.OpenFileOrLink),
+            AIFunctionFactory.Create(fileTools.ReadFileContent),
+            AIFunctionFactory.Create(fileTools.ModifyFileContent),
+            AIFunctionFactory.Create(fileTools.DeleteFile),
+            AIFunctionFactory.Create(modelTools.ListModels),
+            AIFunctionFactory.Create(modelTools.UpdateModel),
+            AIFunctionFactory.Create(modelTools.RemoveModel),
+            AIFunctionFactory.Create(webTools.OpenWebLink),
+            AIFunctionFactory.Create(webTools.SearchYouTubeVideos),
+            AIFunctionFactory.Create(webTools.OpenYouTubeVideo),
+            AIFunctionFactory.Create(webTools.OpenGmailAndFetchEmails)
+        ];
     }
 
     private async Task<AIModelProvider[]> GetActiveModelsAsync()
