@@ -50,9 +50,6 @@ AnsiConsole.Write(new Markup("[dim]Tüm komutları ve açıklamalarını görmek
 AnsiConsole.WriteLine();
 AnsiConsole.WriteLine();
 
-/*
-DefneAI is an AI assistant designed to help developers with various tasks. It can automate application management, provide code suggestions, and assist in debugging. The assistant leverages the power of AI to enhance productivity and streamline development workflows.
-*/
 ServiceCollection services = new();
 services.AddMemoryCache();
 services.AddSingleton<IConsoleCommandDispatcher, ConsoleCommandDispatcher>();

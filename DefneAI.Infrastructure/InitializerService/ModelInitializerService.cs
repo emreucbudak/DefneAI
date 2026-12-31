@@ -96,7 +96,6 @@ public sealed class ModelInitializerService(
 
     private IList<AITool> CreateTools()
     {
-        // ModelTools.AddModel bağlanmaz; API anahtarı modele gönderilmemelidir.
         return
         [
             AIFunctionFactory.Create(applicationTools.OpenApplication),
