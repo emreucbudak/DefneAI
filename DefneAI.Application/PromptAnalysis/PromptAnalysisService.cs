@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DefneAI.Application.Exceptions;
 using DefneAI.Application.InitializerService;
 using DefneAI.Application.Repository;
 using DefneAI.Domain.Enums;
@@ -64,11 +65,10 @@ public sealed class PromptAnalysisService(
             await modelInitializerService.GetPromptAnalysisAgentsAsync();
         if (agents.Count == 0)
         {
-            throw new InvalidOperationException(
-                "Prompt analysis requires at least one active AI model.");
+            throw new NoActiveModelException();
         }
 
-        List<Exception> failures = new(agents.Count);
+        List<ModelRequestFailedException> failures = new(agents.Count);
         AITaskType? intent = null;
 
         foreach (HarnessAgent agent in agents)
@@ -90,17 +90,18 @@ public sealed class PromptAnalysisService(
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                failures.Add(new InvalidOperationException(
-                    $"{agent.Id ?? agent.Name ?? "Unknown"} could not analyze the prompt.",
+                failures.Add(new ModelRequestFailedException(
+                    agent.Id ?? agent.Name ?? "Unknown",
+                    exception is InvalidAnalysisResponseException
+                        ? exception.Message
+                        : exception.GetBaseException().Message,
                     exception));
             }
         }
 
         if (intent is null)
         {
-            throw new AggregateException(
-                "None of the active AI models could analyze the prompt.",
-                failures);
+            throw new AllModelsFailedException(failures);
         }
 
         prompt.ApplyAnalysis(intent.Value);
@@ -115,16 +116,14 @@ public sealed class PromptAnalysisService(
     {
         if (string.IsNullOrWhiteSpace(modelResponse))
         {
-            throw new InvalidOperationException(
-                "Prompt analysis model returned an empty response.");
+            throw new InvalidAnalysisResponseException(modelResponse);
         }
 
         int jsonStart = modelResponse.IndexOf('{');
         int jsonEnd = modelResponse.LastIndexOf('}');
         if (jsonStart < 0 || jsonEnd <= jsonStart)
         {
-            throw new InvalidOperationException(
-                $"Prompt analysis model returned invalid JSON: '{modelResponse.Trim()}'.");
+            throw new InvalidAnalysisResponseException(modelResponse);
         }
 
         try
@@ -141,9 +140,7 @@ public sealed class PromptAnalysisService(
             KeyNotFoundException or
             InvalidOperationException)
         {
-            throw new InvalidOperationException(
-                $"Prompt analysis model returned invalid analysis JSON: '{modelResponse.Trim()}'.",
-                exception);
+            throw new InvalidAnalysisResponseException(modelResponse, exception);
         }
     }
 }

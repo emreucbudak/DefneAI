@@ -1,5 +1,6 @@
 using System.Globalization;
 using DefneAI.Application.ChatClientFactory;
+using DefneAI.Application.Exceptions;
 using DefneAI.Application.Repository;
 using DefneAI.Domain.Models;
 using DefneAI.Persistence.Db;
@@ -11,7 +12,9 @@ public sealed class ModelRepository(
     ModelDbContext context,
     IChatClientFactory chatClientFactory) : IModelRepository
 {
-    private DbSet<AIModelProvider> Providers => context.Set<AIModelProvider>();
+    private DbSet<AIModelProvider> Providers => context.IsDatabaseConfigured
+        ? context.Set<AIModelProvider>()
+        : throw new DatabaseNotConfiguredException();
 
     public async Task<string> AddModel(AIModelProvider provide)
     {

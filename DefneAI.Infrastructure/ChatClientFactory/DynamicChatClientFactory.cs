@@ -1,4 +1,5 @@
 using DefneAI.Application.ChatClientFactory;
+using DefneAI.Application.Exceptions;
 using DefneAI.Domain.Enums;
 using DefneAI.Domain.Models;
 using Microsoft.Extensions.AI;
@@ -27,8 +28,9 @@ public sealed class DynamicChatClientFactory(IMemoryCache cache) : IChatClientFa
             {
                 if (!clients.TryAdd(model.ServiceId, CreateChatClient(model)))
                 {
-                    throw new InvalidOperationException(
-                        $"ServiceId benzersiz olmalıdır: {model.ServiceId}");
+                    throw new InvalidModelConfigurationException(
+                        model.ServiceId,
+                        "ServiceId başka bir modelde de kullanılıyor.");
                 }
             }
         }
@@ -90,8 +92,9 @@ public sealed class DynamicChatClientFactory(IMemoryCache cache) : IChatClientFa
     {
         if (!Uri.TryCreate(model.Endpoint, UriKind.Absolute, out Uri? endpoint))
         {
-            throw new InvalidOperationException(
-                $"{model.ServiceId} için geçerli bir endpoint bulunamadı.");
+            throw new InvalidModelConfigurationException(
+                model.ServiceId,
+                "Endpoint geçerli bir adres değil.");
         }
 
         OpenAI.Chat.ChatClient client = new(
