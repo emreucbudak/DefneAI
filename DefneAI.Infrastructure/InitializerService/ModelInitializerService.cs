@@ -35,30 +35,22 @@ public sealed class ModelInitializerService(
     public async Task<IList<HarnessAgent>> GetPromptAnalysisAgentsAsync()
     {
         AIModelProvider[] models = await GetActiveModelsAsync();
-        return CreateHarnessAgents(
-            models,
-            allowWebSearch: false,
-            enableTools: false);
+        return CreateHarnessAgents(models, allowWebSearch: false);
     }
 
     public async Task<IList<HarnessAgent>> GetHarnessAgentsAsync(
-        AITaskType taskType,
-        bool enableTools)
+        AITaskType taskType)
     {
         AIModelProvider[] models = await GetActiveModelsAsync();
         AIModelProvider[] matchingModels = models
             .Where(model => model.ModelPurpose == taskType)
             .ToArray();
-        return CreateHarnessAgents(
-            matchingModels,
-            allowWebSearch: true,
-            enableTools);
+        return CreateHarnessAgents(matchingModels, allowWebSearch: true);
     }
 
     private IList<HarnessAgent> CreateHarnessAgents(
         IReadOnlyCollection<AIModelProvider> models,
-        bool allowWebSearch,
-        bool enableTools)
+        bool allowWebSearch)
     {
         IReadOnlyDictionary<string, IChatClient> chatClients =
             chatClientFactory.GetCachedChatClients() ??
@@ -91,7 +83,7 @@ public sealed class ModelInitializerService(
                     {
                         Instructions = model.ModelInstructions,
                         Temperature = (float)model.Temperature,
-                        Tools = enableTools ? CreateTools() : []
+                        Tools = CreateTools()
                     },
                     DisableWebSearch = !enableWebSearch
                 });
