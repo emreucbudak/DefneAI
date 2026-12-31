@@ -1,4 +1,5 @@
 using System.Text;
+using DefneAI.Application.Exceptions;
 using DefneAI.Application.Execution;
 using DefneAI.Application.InitializerService;
 using DefneAI.Application.Repository;
@@ -100,15 +101,14 @@ public sealed class ExecutionService(
             await modelInitializerService.GetHarnessAgentsAsync(intent);
         if (agents.Count == 0)
         {
-            throw new InvalidOperationException(
-                "Çalıştırılabilir bir AI modeli bulunamadı.");
+            throw new ModelNotFoundForPurposeException(intent);
         }
 
         List<ChatMessage> messages = chatHistoryThread.ChatHistory
             .Select(message => message.ToChatMessage())
             .ToList();
         messages.Add(new ChatMessage(ChatRole.User, executionPrompt));
-        List<Exception> failures = new(agents.Count);
+        List<ModelRequestFailedException> failures = new(agents.Count);
 
         foreach (HarnessAgent agent in agents)
         {
@@ -128,8 +128,9 @@ public sealed class ExecutionService(
                 !cancellationToken.IsCancellationRequested &&
                 responseBuilder.Length == 0)
             {
-                failures.Add(new InvalidOperationException(
-                    $"{agent.Id ?? agent.Name ?? "Unknown"} çalıştırılamadı.",
+                failures.Add(new ModelRequestFailedException(
+                    agent.Id ?? agent.Name ?? "Unknown",
+                    ex.GetBaseException().Message,
                     ex));
                 continue;
             }
@@ -137,8 +138,9 @@ public sealed class ExecutionService(
             string result = responseBuilder.ToString().Trim();
             if (string.IsNullOrWhiteSpace(result))
             {
-                failures.Add(new InvalidOperationException(
-                    $"{agent.Id ?? agent.Name ?? "Unknown"} bir sonuç üretmedi."));
+                failures.Add(new ModelRequestFailedException(
+                    agent.Id ?? agent.Name ?? "Unknown",
+                    "Model boş yanıt verdi."));
                 continue;
             }
 
@@ -156,9 +158,7 @@ public sealed class ExecutionService(
             return result;
         }
 
-        throw new AggregateException(
-            "Öncelik sırasındaki AI hesaplarının hiçbiri yanıt üretemedi.",
-            failures);
+        throw new AllModelsFailedException(failures);
     }
 
     private static void Validate(

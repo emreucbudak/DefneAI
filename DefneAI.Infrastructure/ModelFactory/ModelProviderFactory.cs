@@ -1,8 +1,10 @@
 using DefneAI.Application.DTOs;
+using DefneAI.Application.Exceptions;
 using DefneAI.Application.ModelFactory;
 using DefneAI.Domain.Enums;
 using DefneAI.Domain.Models;
 using FluentValidation;
+using FluentValidation.Results;
 
 namespace DefneAI.Infrastructure.ModelFactory;
 
@@ -11,7 +13,12 @@ public sealed class ModelProviderFactory(
 {
     public AIModelProvider Create(AddModelDto model)
     {
-        validator.ValidateAndThrow(model);
+        ValidationResult validation = validator.Validate(model);
+        if (!validation.IsValid)
+        {
+            throw new InvalidModelDataException(
+                validation.Errors.Select(error => error.ErrorMessage));
+        }
 
         string modelName = model.ModelName.Trim();
         string provider = model.Provider.Trim();
@@ -45,10 +52,7 @@ public sealed class ModelProviderFactory(
             "office" or "officetask" or "ofis" => AITaskType.OfficeTask,
             "web" or "websearch" or "arama" => AITaskType.WebSearch,
             "chat" or "generalchat" or "sohbet" => AITaskType.GeneralChat,
-            _ => throw new ArgumentException(
-                $"Desteklenmeyen model amacı: {modelPurpose}. " +
-                "Desteklenenler: coding, office, websearch, chat.",
-                nameof(modelPurpose))
+            _ => throw new UnsupportedModelPurposeException(modelPurpose)
         };
     }
 
@@ -77,10 +81,7 @@ public sealed class ModelProviderFactory(
             "gemini" or "google" => new(
                 Key: "gemini",
                 Endpoint: "https://generativelanguage.googleapis.com"),
-            _ => throw new ArgumentException(
-                $"Desteklenmeyen sağlayıcı: {provider}. " +
-                "Desteklenenler: ollama, lmstudio, openai, openrouter, groq, deepseek, gemini.",
-                nameof(provider))
+            _ => throw new UnsupportedProviderException(provider)
         };
     }
 
