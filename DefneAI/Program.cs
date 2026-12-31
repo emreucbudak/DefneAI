@@ -123,8 +123,17 @@ while (true)
         continue;
     }
 
-    string response = await router.RouteAsync(userInput);
-    AnsiConsole.Markup("[bold green]Defne:[/] ");
-    AnsiConsole.WriteLine(response);
+    try
+    {
+        string response = await router.RouteAsync(userInput);
+        AnsiConsole.Markup("[bold green]Defne:[/] ");
+        AnsiConsole.WriteLine(response);
+    }
+    catch (Exception ex)
+    {
+        AnsiConsole.Markup("[bold red]Hata:[/] ");
+        AnsiConsole.WriteLine(ex.Message);
+    }
+
     AnsiConsole.WriteLine();
 }
