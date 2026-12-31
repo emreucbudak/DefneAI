@@ -97,7 +97,9 @@ public sealed class ExecutionService(
             ?? throw new InvalidOperationException(
                 "Prompt intent analysis produced no result.");
         IList<HarnessAgent> agents =
-            await modelInitializerService.GetHarnessAgentsAsync(intent);
+            await modelInitializerService.GetHarnessAgentsAsync(
+                intent,
+                enableTools: !isProposal);
         if (agents.Count == 0)
         {
             throw new InvalidOperationException(

@@ -9,5 +9,7 @@ public interface IModelInitializerService
 
     Task<IList<HarnessAgent>> GetPromptAnalysisAgentsAsync();
 
-    Task<IList<HarnessAgent>> GetHarnessAgentsAsync(AITaskType taskType);
+    Task<IList<HarnessAgent>> GetHarnessAgentsAsync(
+        AITaskType taskType,
+        bool enableTools);
 }
