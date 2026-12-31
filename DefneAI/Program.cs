@@ -103,15 +103,12 @@ else
         "Model komutlari ve AI calistirmak icin DEFNEAI_DB_CONNECTION ayarla.");
 }
 
+AnsiConsole.WriteLine();
+
 while (true)
 {
-    AnsiConsole.Write(new Rule());
-    AnsiConsole.WriteLine();
-    AnsiConsole.Write(new Rule());
-    AnsiConsole.Cursor.MoveUp(2);
-
+    AnsiConsole.Markup("[bold deepskyblue1]>[/] ");
     string? userInput = Console.ReadLine();
-    AnsiConsole.Cursor.MoveUp(3);
 
     if (userInput is null)
     {
